@@ -304,6 +304,7 @@ The catch is time, not memory: prefilling 128K-256K tokens takes minutes, genera
 | "Failed to save draft" / ConcurrencyViolation | Kaggle draft conflict. Your saved version + binary are still safe; re-paste the bootstrap cell next session. |
 | `FileNotFoundError: /kaggle/temp/llama.cpp/build/bin/llama-server` in Step 4 | The build from Step 2 is not in this session (skipped, failed, or session restarted and `/kaggle/temp` was wiped). First time: run Step 2. Returning user: attach saved output as Input and run the bootstrap cell instead of Steps 2-4. |
 | `ReadError: empty file` unpacking `llama-bin.tgz` | The saved tarball is empty (tar ran before/without a finished build, or Save Version happened before tar finished). Binary is lost: rerun Step 2, then Step 5 and confirm `ls -lh` shows ~66MB before clicking Save Version. |
+| Tunnel: `quick tunnel provisioning failed with status 429` | Cloudflare rate-limited quick-tunnel creation from Kaggle's shared egress IP. Server is fine. Wait a few minutes and retry only the tunnel step; do not restart the server. If it persists, use a named tunnel on your own domain. |
 | Quota draining while idle | You closed the tab without stopping the session. Always Stop session. |
 
 ## Files in this repo
