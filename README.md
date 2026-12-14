@@ -303,6 +303,7 @@ The catch is time, not memory: prefilling 128K-256K tokens takes minutes, genera
 | First harness prompt takes ~1 minute | System-prompt prefill + thinking + cold engram. Later turns are cached. Lower thinking level. |
 | "Failed to save draft" / ConcurrencyViolation | Kaggle draft conflict. Your saved version + binary are still safe; re-paste the bootstrap cell next session. |
 | `FileNotFoundError: /kaggle/temp/llama.cpp/build/bin/llama-server` in Step 4 | The build from Step 2 is not in this session (skipped, failed, or session restarted and `/kaggle/temp` was wiped). First time: run Step 2. Returning user: attach saved output as Input and run the bootstrap cell instead of Steps 2-4. |
+| `ReadError: empty file` unpacking `llama-bin.tgz` | The saved tarball is empty (tar ran before/without a finished build, or Save Version happened before tar finished). Binary is lost: rerun Step 2, then Step 5 and confirm `ls -lh` shows ~66MB before clicking Save Version. |
 | Quota draining while idle | You closed the tab without stopping the session. Always Stop session. |
 
 ## Files in this repo

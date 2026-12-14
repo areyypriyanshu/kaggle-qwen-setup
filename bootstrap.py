@@ -21,6 +21,8 @@ if not os.path.exists(SERVER):
                  (["/kaggle/working/llama-bin.tgz"] if os.path.exists("/kaggle/working/llama-bin.tgz") else [])
     if not candidates:
         raise RuntimeError("llama-bin.tgz not found. Attach your saved notebook output as Input first (right panel > Input > Add Input > Your Work), then rerun this cell.")
+    if os.path.getsize(candidates[0]) < 1_000_000:
+        raise RuntimeError(f"{candidates[0]} is empty/corrupt ({os.path.getsize(candidates[0])} bytes, expected ~66MB). The binary was not saved correctly. Rerun Step 2 (build), then Step 5 and verify the tarball is ~66MB before Save Version.")
     print("Unpacking binary from", candidates[0])
     os.makedirs(BIN_DIR, exist_ok=True)
     with tarfile.open(candidates[0]) as tf:
