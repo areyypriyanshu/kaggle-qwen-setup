@@ -114,6 +114,8 @@ Expected: 37.3GB total, main shard ~22G, engram shard ~14G. Both shards must sta
 
 ## Step 4: Start the server (with MTP) and chat
 
+> This step assumes Step 2 (build) and Step 3 (download) ran in the **same session**. `/kaggle/temp` is wiped when a session stops, so in a new session this cell fails with `FileNotFoundError: /kaggle/temp/llama.cpp/build/bin/llama-server`. In that case do not rerun Steps 2-4; use the one-cell bootstrap under "Restarting later" instead, which unpacks your saved binary to `/kaggle/temp/llama-bin/llama-server`.
+
 This is the exact configuration that was verified. Run it as one cell:
 
 ```python
@@ -300,6 +302,7 @@ The catch is time, not memory: prefilling 128K-256K tokens takes minutes, genera
 | Tunnel check: "Name or service not known" | DNS propagation. Wait 30-90s and retry the check; do not rerun everything. |
 | First harness prompt takes ~1 minute | System-prompt prefill + thinking + cold engram. Later turns are cached. Lower thinking level. |
 | "Failed to save draft" / ConcurrencyViolation | Kaggle draft conflict. Your saved version + binary are still safe; re-paste the bootstrap cell next session. |
+| `FileNotFoundError: /kaggle/temp/llama.cpp/build/bin/llama-server` in Step 4 | The build from Step 2 is not in this session (skipped, failed, or session restarted and `/kaggle/temp` was wiped). First time: run Step 2. Returning user: attach saved output as Input and run the bootstrap cell instead of Steps 2-4. |
 | Quota draining while idle | You closed the tab without stopping the session. Always Stop session. |
 
 ## Files in this repo
