@@ -130,7 +130,7 @@ cmd = [
     "-ngl", "99",                        # all layers on GPU
     "--split-mode", "layer",             # split layers across GPUs
     "--tensor-split", "1,1",             # equal split on both T4s
-    "-c", "65536",                       # 64K context
+    "-c", "131072",                      # 128K context (default)
     "-np", "1",                          # one parallel slot
     "-b", "4096", "-ub", "1024",         # prefill batch sizes
     "-t", "4",                           # CPU threads
@@ -286,7 +286,7 @@ Closing the tab without stopping the session leaves the GPU running and burning 
 
 ## Context size: 64K, 128K, or 256K?
 
-Only 10 of the 40 layers keep a KV cache, so context is cheap: at q8_0 the KV cache is ~1.34GB total at 128K and ~2.68GB at 256K, split across both GPUs. Both fit. Change `-c 65536` to `-c 131072` or `-c 262144`.
+Only 10 of the 40 layers keep a KV cache, so context is cheap: at q8_0 the KV cache is ~1.34GB total at 128K and ~2.68GB at 256K, split across both GPUs. Both fit. The bootstrap defaults to 128K (`-c 131072`) since 17 Dec 2026, after a long DeepSeek Harness session hit 67,663 tokens and died against the old 64K limit. Change to `-c 262144` for 256K.
 
 The catch is time, not memory: prefilling 128K-256K tokens takes minutes, generation slows at very long filled context, and your client must declare the same context window or it will compact early. **128K is the sweet spot** for agent work.
 

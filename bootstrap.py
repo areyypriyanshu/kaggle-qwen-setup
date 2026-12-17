@@ -3,7 +3,12 @@
 # 1) unpacks saved llama.cpp binary, or builds it once (~40 min)
 #    and saves llama-bin.tgz if no saved binary is attached
 # 2) downloads model if missing (~5.5 min first time per session)
-# 3) starts llama-server (64K ctx, MTP n-max 3, API key)
+# 3) starts llama-server (128K ctx, MTP n-max 3, API key)
+#    128K is the default since 17 Dec 2026: a long DeepSeek Harness
+#    session hit 67,663 tokens and died against the old 64K limit
+#    ("Stream ended without finish_reason"). Only 10 of 40 layers
+#    keep a KV cache, so 128K costs ~1.34GB total at q8_0, split
+#    across both T4s. No restart-128k cell needed after this.
 # 4) starts Cloudflare tunnel
 # 5) prints DeepSeek Harness config
 # Binary lookup order: attached llama-bin.tgz (Kaggle dataset Input),
@@ -115,7 +120,7 @@ except Exception:
 LOG = open("/kaggle/temp/llama-server-api.log", "w")
 cmd = [SERVER, "-m", MODEL,
        "-ngl", "99", "--split-mode", "layer", "--tensor-split", "1,1",
-       "-c", "65536", "-np", "1", "-b", "4096", "-ub", "1024", "-t", "4",
+       "-c", "131072", "-np", "1", "-b", "4096", "-ub", "1024", "-t", "4",
        "-fa", "on", "--jinja",
        "--cache-type-k", "q8_0", "--cache-type-v", "q8_0", "--cache-prompt",
        "--load-mode", "mmap", "--lazy-mode", "on",
@@ -326,6 +331,7 @@ Base URL    : {url}/v1
 Protocol    : openai-completions
 API key     : {API_KEY}
 Model ID    : qwen4-unbound
+Context     : 131072 (set model context window to 128K in Harness)
 =============================================
 Update Base URL + API key in Harness. Keep Kaggle session running.
 """
