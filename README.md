@@ -268,8 +268,8 @@ python3 kaggle-qwen-chat.py
 Every new session:
 
 1. Open the notebook. Confirm **GPU T4 x2** and **Internet On**.
-2. Right panel → **Input → Add Input → Your Work** → attach your saved notebook output, so the cell finds `llama-bin.tgz`.
-3. Run the single bootstrap cell from [`bootstrap.py`](bootstrap.py) (or import [`Qwen4-Kaggle-OneCell-Bootstrap.ipynb`](Qwen4-Kaggle-OneCell-Bootstrap.ipynb)). It unpacks the binary, downloads the model if missing, starts the server with MTP + API key, starts the tunnel, verifies externally, and prints the client config.
+2. Optional: attach a `llama-bin.tgz` Kaggle dataset as Input if you have one. Not required anymore.
+3. Run the single bootstrap cell from [`bootstrap.py`](bootstrap.py) (or import [`Qwen4-Kaggle-OneCell-Bootstrap.ipynb`](Qwen4-Kaggle-OneCell-Bootstrap.ipynb)). Binary lookup order: attached `llama-bin.tgz` first, then the prebuilt tarball from this repo's GitHub release `llama-bin-v1` (built for Kaggle T4, no 40-minute build), and only if that download fails does it build llama.cpp from source (~40 minutes) as a last resort. It then downloads the model if missing, starts the server with MTP + API key, starts the keepalive proxy and tunnel, verifies externally, and prints the client config.
 4. Paste the new Base URL + API key into your client.
 
 Total: ~7-10 minutes, mostly the model download.
@@ -301,10 +301,12 @@ The catch is time, not memory: prefilling 128K-256K tokens takes minutes, genera
 | Model download fills disk | Model must go to `/kaggle/temp`, never `/kaggle/working` (20GB cap). |
 | Tunnel check: "Name or service not known" | DNS propagation. Wait 30-90s and retry the check; do not rerun everything. |
 | First harness prompt takes ~1 minute | System-prompt prefill + thinking + cold engram. Later turns are cached. Lower thinking level. |
-| "Failed to save draft" / ConcurrencyViolation | Kaggle draft conflict. Your saved version + binary are still safe; re-paste the bootstrap cell next session. |
+| "Failed to save draft" / ConcurrencyViolation | Kaggle draft conflict, and the save may NOT have captured `llama-bin.tgz` (seen 16 Dec 2026: Output was 76KiB, not ~66MB, binary lost). After every Save Version > Quick Save, verify Output shows ~66MB before stopping. If it shows KiB, save again. |
 | `FileNotFoundError: /kaggle/temp/llama.cpp/build/bin/llama-server` in Step 4 | The build from Step 2 is not in this session (skipped, failed, or session restarted and `/kaggle/temp` was wiped). First time: run Step 2. Returning user: attach saved output as Input and run the bootstrap cell instead of Steps 2-4. |
-| `ReadError: empty file` unpacking `llama-bin.tgz` | The saved tarball is empty (tar ran before/without a finished build, or Save Version happened before tar finished). Binary is lost: rerun Step 2, then Step 5 and confirm `ls -lh` shows ~66MB before clicking Save Version. |
-| Tunnel: `quick tunnel provisioning failed with status 429` | Cloudflare rate-limited quick-tunnel creation from Kaggle's shared egress IP. Server is fine. Wait a few minutes and retry only the tunnel step; do not restart the server. If it persists, use a named tunnel on your own domain. |
+| `llama-bin.tgz` missing, or `ReadError: empty file` unpacking it | No problem anymore: rerun the bootstrap cell and it downloads the prebuilt binary from this repo's GitHub release `llama-bin-v1`. It only builds from source (~40 minutes) if that download also fails. Note Kaggle Quick Save does not persist `/kaggle/working` files, and attaching this notebook as Input does not mount its output files; to keep your own build, download `llama-bin.tgz` and upload it as a Kaggle dataset. |
+| Tunnel: `quick tunnel provisioning failed with status 429` | Cloudflare rate-limited quick-tunnel creation from Kaggle's shared egress IP. Server is fine. The bootstrap cell retries the tunnel 5 times, 45 seconds apart, without touching the server. If all 5 fail, wait 10 minutes and rerun the cell, or use a named tunnel on your own domain. |
+| CMake: `CUDA Toolkit not found` / `Could not find nvcc` | The session has no GPU attached. Set Accelerator to **GPU T4 x2** (right panel, Session options), accept the session restart, then rerun the build/bootstrap cell. Verify with `!nvidia-smi` showing two T4s. |
+| Client: `other side closed (UND_ERR_SOCKET)`, server log `cancel task`, or tunnel `502 No tunnel here` | Agent clients send ~15k-token prompts; prefill is ~75s of silence and llama-server sends no bytes until the first token, so free tunnels kill the connection. The bootstrap now puts a keepalive proxy on port 8081 in front of the server (SSE `: keepalive` every 10s during prefill) and points both tunnels at it. If you are mid-session on an old bootstrap, run a tunnel-only rescue cell that starts the proxy and a fresh tunnel to 8081; do not rebuild. |
 | Quota draining while idle | You closed the tab without stopping the session. Always Stop session. |
 
 ## Files in this repo
